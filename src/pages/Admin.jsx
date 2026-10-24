@@ -8,6 +8,7 @@ import churchData from '../data/church_data.json';
 import { dbService } from '../services/dbService';
 import { isVideo, getYoutubeId, getDriveId } from '../utils/mediaUtils';
 import clsx from 'clsx';
+import AdminCalendarManager from '../components/admin/AdminCalendarManager';
 
 const BannerManager = React.memo(({ label, value, fieldName, onChange, bannerFiles, setBannerFiles, aspectRatio = "aspect-video" }) => {
     const currentFile = bannerFiles[fieldName];
@@ -1469,6 +1470,7 @@ const Admin = () => {
                     titleEn: formData.titleEn || '',
                     startDate: formData.startDate || formData.date,
                     endDate: formData.endDate || formData.startDate || formData.date,
+                    date: formData.startDate || formData.date,
                     note: formData.note || '',
                     noteEn: formData.noteEn || '',
                     type: formData.eventType || 'default'
@@ -1795,12 +1797,16 @@ const Admin = () => {
         } else if (type === 'calendar') {
             setFormData({
                 ...formData,
-                title: item.title,
+                title: item.title || '',
+                titleEn: item.titleEn || '',
                 startDate: item.startDate || item.date || '',
                 endDate: item.endDate || item.startDate || item.date || '',
+                date: item.startDate || item.date || '',
                 note: item.note || '',
+                noteEn: item.noteEn || '',
                 eventType: item.type || 'default'
             });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         setShowAddForm(true);
     };
@@ -2754,13 +2760,13 @@ const Admin = () => {
                         <div className="flex justify-between items-center mb-8 pb-4 border-b border-gray-50">
                             <h2 className="text-xl font-bold flex items-center gap-2 text-gray-700">
                                 <Plus size={22} className="text-accent" />
-                                {activeTab === 'sermons' ? '새 설교 정보 입력' :
-                                    activeTab === 'bulletins' ? '새 주보 정보 입력' :
-                                        activeTab === 'gallery' ? '새 갤러리 항목 등록' :
-                                            activeTab === 'columns' ? '새 신학 칼럼 등록' :
-                                                activeTab === 'staff' ? '새 섬기는 분 등록' :
-                                                    activeTab === 'calendar' ? '새 일정 등록' :
-                                                        activeTab === 'notice' ? '새 공지사항 등록' : '정보 수정'}
+                                {activeTab === 'sermons' ? (editingId ? '설교 정보 수정' : '새 설교 정보 입력') :
+                                    activeTab === 'bulletins' ? (editingId ? '주보 정보 수정' : '새 주보 정보 입력') :
+                                        activeTab === 'gallery' ? (editingId ? '갤러리 수정' : '새 갤러리 항목 등록') :
+                                            activeTab === 'columns' ? (editingId ? '신학 칼럼 수정' : '새 신학 칼럼 등록') :
+                                                activeTab === 'staff' ? (editingId ? '섬기는 분 정보 수정' : '새 섬기는 분 등록') :
+                                                    activeTab === 'calendar' ? (editingId ? `교회 일정 수정: ${formData.title || ''} (${formData.startDate || ''})` : '새 일정 등록') :
+                                                        activeTab === 'notice' ? (editingId ? '공지사항 수정' : '새 공지사항 등록') : '정보 수정'}
                             </h2>
                             <button onClick={() => setShowAddForm(false)} className="text-gray-400 hover:text-gray-600 p-2 hover:bg-gray-50 rounded-full">
                                 <X size={20} />
@@ -2834,6 +2840,33 @@ const Admin = () => {
                                             value={formData.noteEn || ''}
                                             onChange={(e) => setFormData({ ...formData, noteEn: e.target.value })}
                                         />
+                                    </div>
+                                    <div className="space-y-2 md:col-span-2">
+                                        <label className="text-sm font-bold text-gray-500 ml-1">일정 구분 (Event Type)</label>
+                                        <div className="flex gap-4">
+                                            <label className="flex items-center gap-2 px-5 py-3.5 bg-gray-50 rounded-2xl border border-gray-200 cursor-pointer text-sm font-bold text-gray-700 hover:bg-gray-100 transition-all">
+                                                <input
+                                                    type="radio"
+                                                    name="eventType"
+                                                    value="default"
+                                                    checked={formData.eventType !== 'special'}
+                                                    onChange={() => setFormData({ ...formData, eventType: 'default' })}
+                                                    className="w-4 h-4 text-primary focus:ring-primary"
+                                                />
+                                                일반 일정 (기본)
+                                            </label>
+                                            <label className="flex items-center gap-2 px-5 py-3.5 bg-rose-50/50 rounded-2xl border border-rose-200 cursor-pointer text-sm font-bold text-rose-700 hover:bg-rose-50 transition-all">
+                                                <input
+                                                    type="radio"
+                                                    name="eventType"
+                                                    value="special"
+                                                    checked={formData.eventType === 'special'}
+                                                    onChange={() => setFormData({ ...formData, eventType: 'special' })}
+                                                    className="w-4 h-4 text-accent focus:ring-accent"
+                                                />
+                                                ★ 특별 일정 (달력 및 메인 화면 강조)
+                                            </label>
+                                        </div>
                                     </div>
                                 </>
                             )}
@@ -3389,7 +3422,7 @@ const Admin = () => {
 
                             <div className="md:col-span-2 pt-4 flex gap-4">
                                 <button type="submit" className="flex-grow bg-accent text-white py-4 rounded-2xl font-bold shadow-lg shadow-accent/20 hover:bg-accent-hover transition-all">
-                                    확인하고 등록하기
+                                    {editingId ? '수정사항 저장하기' : '확인하고 등록하기'}
                                 </button>
                                 <button type="button" onClick={() => setShowAddForm(false)} className="px-8 py-4 bg-gray-100 text-gray-500 rounded-2xl font-bold hover:bg-gray-200 transition-all">
                                     취소
@@ -5990,63 +6023,31 @@ const Admin = () => {
                     )
                 }
 
-                {/* Calendar List */}
+                {/* Calendar List & Manager */}
                 {
                     activeTab === 'calendar' && (
-                        <div className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden animate-fade-in-up">
-                            <div className="overflow-x-auto">
-                                <table className="w-full">
-                                    <thead>
-                                        <tr className="bg-gray-50 border-b border-gray-100">
-                                            <th className="px-8 py-5 text-left text-xs font-bold text-gray-400 uppercase tracking-wider w-32">Date</th>
-                                            <th className="px-8 py-5 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Event</th>
-                                            <th className="px-8 py-5 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Note</th>
-                                            <th className="px-8 py-5 text-right text-xs font-bold text-gray-400 uppercase tracking-wider w-32">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-50">
-                                        {calendarEvents.length === 0 ? (
-                                            <tr>
-                                                <td colSpan="4" className="px-8 py-10 text-center text-gray-400 font-medium">
-                                                    등록된 일정이 없습니다.
-                                                </td>
-                                            </tr>
-                                        ) : (
-                                            calendarEvents.map((item) => (
-                                                <tr key={item.id} className="hover:bg-gray-50/50 transition-all group">
-                                                    <td className="px-8 py-5 whitespace-nowrap text-sm text-gray-400 font-mono font-bold">{item.date}</td>
-                                                    <td className="px-8 py-5">
-                                                        <div className="flex flex-col">
-                                                            <span className="text-sm font-black text-slate-800">{item.title}</span>
-                                                            <span className={clsx(
-                                                                "text-[10px] font-bold px-2 py-0.5 rounded w-fit mt-1",
-                                                                item.type === 'special' ? "bg-accent/10 text-accent" : "bg-gray-100 text-gray-500"
-                                                            )}>
-                                                                {item.type === 'special' ? '특별 일정' : '일반 일정'}
-                                                            </span>
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-8 py-5 text-sm text-gray-500">{item.note}</td>
-                                                    <td className="px-8 py-5 whitespace-nowrap text-right space-x-2">
-                                                        <button
-                                                            onClick={() => handleEdit(item, 'calendar')}
-                                                            className="text-gray-200 hover:text-primary transition-all p-2 rounded-2xl hover:bg-primary/5 active:scale-90"
-                                                        >
-                                                            <Settings size={18} />
-                                                        </button>
-                                                        <button
-                                                            onClick={() => handleDelete('calendar', item.id)}
-                                                            className="text-gray-200 hover:text-red-500 transition-all p-2 rounded-2xl hover:bg-red-50 active:scale-90"
-                                                        >
-                                                            <Trash2 size={18} />
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                        <div className="animate-fade-in-up">
+                            <AdminCalendarManager
+                                calendarEvents={calendarEvents}
+                                onEdit={(item) => handleEdit(item, 'calendar')}
+                                onDelete={(id) => handleDelete('calendar', id)}
+                                onAddNew={(dateStr) => {
+                                    setEditingId(null);
+                                    setFormData({
+                                        ...formData,
+                                        title: '',
+                                        titleEn: '',
+                                        date: dateStr || '',
+                                        startDate: dateStr || '',
+                                        endDate: dateStr || '',
+                                        note: '',
+                                        noteEn: '',
+                                        eventType: 'default'
+                                    });
+                                    setShowAddForm(true);
+                                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }}
+                            />
                         </div>
                     )
                 }
