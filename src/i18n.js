@@ -195,7 +195,9 @@ const resources = {
                 "banner_title": "교회 자료실",
                 "banner_subtitle": "말씀과 은혜를 나눕니다",
                 "gallery_subtitle": "말씀 안에서 함께 걷는 우리의 일상과 예배의 순간들",
-                "gallery_view_title": "갤러리"
+                "gallery_view_title": "갤러리",
+                "past_gallery": "지난 갤러리 아카이브",
+                "past_gallery_desc": "교회의 은혜로운 순간들을 다시 돌아보는 사진 및 영상 보관함입니다."
             },
 
             "worship": {
@@ -684,7 +686,9 @@ const resources = {
                 "gallery_subtitle": "Our daily lives and moments of worship, walking together in the Word.",
                 "gallery_view_title": "Gallery",
                 "banner_title": "Resources",
-                "banner_subtitle": "Sharing the Word and Grace"
+                "banner_subtitle": "Sharing the Word and Grace",
+                "past_gallery": "Past Gallery Archive",
+                "past_gallery_desc": "Archive of past photos and videos to look back on the graceful moments of the church."
             },
             "location": {
                 "title": "Location",

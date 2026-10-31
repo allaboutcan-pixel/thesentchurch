@@ -1180,9 +1180,9 @@ const Resources = () => {
                                 <div className="border-b-4 border-slate-100 pb-6 space-y-4">
                                     <h3 className="text-2xl font-black text-slate-900 flex items-center gap-3">
                                         <Calendar size={28} className="text-primary shrink-0" />
-                                        {t('past_gallery')}
+                                        {t('home.past_gallery')}
                                     </h3>
-                                    <p className="text-slate-400 font-medium text-sm mt-1 italic">{t('past_gallery_desc')}</p>
+                                    <p className="text-slate-400 font-medium text-sm mt-1 italic">{t('home.past_gallery_desc')}</p>
                                 </div>
 
                                 <div className="flex flex-wrap gap-2">
