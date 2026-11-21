@@ -417,7 +417,7 @@ const resources = {
                     "신앙의 기초를 견고히 다지고 삶에 적용하고 싶은 분"
                 ],
                 "guide_title": "스터디 안내",
-                "guide_time": "일시: 매주 화요일 오전 9:30 (Online Zoom)",
+                "guide_time": "일시: 매주 수요일 오전 9:30 (Online Zoom)",
                 "guide_material": "준비물: 성경책 (개역개정 또는 새번역)",
                 "guide_method": "학습방식: 본문 읽기 → 흐름 파악 → 핵심 강해 → 삶의 나눔",
                 "prayer_title": "우리의 기도",
@@ -847,7 +847,7 @@ const resources = {
                     "Those who want to build a strong foundation of faith and apply God’s Word to everyday life"
                 ],
                 "guide_title": "Study Details",
-                "guide_time": "Time: Tuesdays at 9:30 AM (Online via Zoom)",
+                "guide_time": "Time: Wednesdays at 9:30 AM (Online via Zoom)",
                 "guide_material": "Text: The Bible (NIV, ESV, or other translations)",
                 "guide_method": "Format: Scripture Reading → Understanding the Flow → Teaching → Life Application & Sharing",
                 "prayer_title": "Our Prayer",
