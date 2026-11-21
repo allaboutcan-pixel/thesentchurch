@@ -431,14 +431,29 @@ const BibleStudy = () => {
                                 <div className="p-2 bg-blue-600 text-white rounded-xl shadow-md">
                                     <Calendar size={20} />
                                 </div>
-                                {t('bible.guide_title')}
+                                {(isEnglish ? (siteConfig?.bibleGuideTitleEn || t('bible.guide_title')) : (siteConfig?.bibleGuideTitle || t('bible.guide_title')))}
                             </h3>
 
                             <div className="space-y-4">
                                 {[
-                                    { icon: <Calendar size={16} />, text: t('bible.guide_time') },
-                                    { icon: <Pencil size={16} />, text: t('bible.guide_material') },
-                                    { icon: <BookOpen size={16} />, text: t('bible.guide_method') }
+                                    {
+                                        icon: <Calendar size={16} />,
+                                        text: isEnglish
+                                            ? (siteConfig?.bibleGuideTimeEn || t('bible.guide_time'))
+                                            : (siteConfig?.bibleGuideTime || t('bible.guide_time'))
+                                    },
+                                    {
+                                        icon: <Pencil size={16} />,
+                                        text: isEnglish
+                                            ? (siteConfig?.bibleGuideMaterialEn || t('bible.guide_material'))
+                                            : (siteConfig?.bibleGuideMaterial || t('bible.guide_material'))
+                                    },
+                                    {
+                                        icon: <BookOpen size={16} />,
+                                        text: isEnglish
+                                            ? (siteConfig?.bibleGuideMethodEn || t('bible.guide_method'))
+                                            : (siteConfig?.bibleGuideMethod || t('bible.guide_method'))
+                                    }
                                 ].map((item, idx) => (
                                     <div key={idx} className="flex items-center gap-4 p-4 bg-[#fdfbf7] rounded-xl border border-stone-50 hover:bg-white hover:shadow-sm transition-all">
                                         <div className="text-blue-600">{item.icon}</div>

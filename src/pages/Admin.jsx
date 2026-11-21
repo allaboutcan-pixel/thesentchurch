@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Upload, FileText, Check, X, Play, LayoutDashboard, Plus, Trash2, ExternalLink, Image as ImageIcon, Settings, Users, BookOpen, Quote, Calendar, MapPin, Clock, Video, Shield, AlertTriangle, Type, ArrowUp, ArrowDown, Heart, Send, Mail, Globe, Bell, CheckCircle2, Map } from 'lucide-react';
+import { Upload, FileText, Check, X, Play, LayoutDashboard, Plus, Trash2, ExternalLink, Image as ImageIcon, Settings, Users, BookOpen, Quote, Calendar, MapPin, Clock, Video, Shield, AlertTriangle, Type, ArrowUp, ArrowDown, Heart, Send, Mail, Globe, Bell, CheckCircle2, Map, Pencil } from 'lucide-react';
 import sermonsInitialData from '../data/sermons.json';
 import bulletinsInitialData from '../data/bulletins.json';
 const noticesInitialData = [];
@@ -418,6 +418,10 @@ const Admin = () => {
         bibleTitleSize: 40, bibleSubtitleSize: 18,
         bibleHeight: 'medium', bibleOverlayOpacity: 40,
         bibleBannerFit: 'cover', bibleBannerPosition: 50,
+        bibleGuideTitle: '', bibleGuideTitleEn: '',
+        bibleGuideTime: '', bibleGuideTimeEn: '',
+        bibleGuideMaterial: '', bibleGuideMaterialEn: '',
+        bibleGuideMethod: '', bibleGuideMethodEn: '',
 
         // Ministry
         ministryBanner: '', ministryTitle: '', ministrySubtitle: '',
@@ -862,6 +866,14 @@ const Admin = () => {
                     bibleStep2Image: fbConfig.bibleStep2Image || '',
                     bibleStep3Image: fbConfig.bibleStep3Image || '',
                     bibleStep4Image: fbConfig.bibleStep4Image || '',
+                    bibleGuideTitle: fbConfig.bibleGuideTitle || '',
+                    bibleGuideTitleEn: fbConfig.bibleGuideTitleEn || '',
+                    bibleGuideTime: fbConfig.bibleGuideTime || '',
+                    bibleGuideTimeEn: fbConfig.bibleGuideTimeEn || '',
+                    bibleGuideMaterial: fbConfig.bibleGuideMaterial || '',
+                    bibleGuideMaterialEn: fbConfig.bibleGuideMaterialEn || '',
+                    bibleGuideMethod: fbConfig.bibleGuideMethod || '',
+                    bibleGuideMethodEn: fbConfig.bibleGuideMethodEn || '',
 
                     // English fields for general items
                     aboutTitleEn: fbConfig.aboutTitleEn || '', aboutSubtitleEn: fbConfig.aboutSubtitleEn || '',
@@ -3997,35 +4009,212 @@ const Admin = () => {
                             </div>
 
                             <div className="space-y-8">
-                                {/* Curriculum Image Section */}
-                                <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm space-y-8">
-                                    <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                                        <div className="p-2 bg-blue-50 rounded-xl text-blue-600"><ImageIcon size={20} /></div>
-                                        커리큘럼 테마별 이미지 관리 (Curriculum Themes)
-                                    </h3>
+                                {/* Bible Study Management Section */}
+                                <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm space-y-10">
+                                    <div className="border-b border-gray-100 pb-5">
+                                        <h3 className="text-2xl font-black text-gray-800 flex items-center gap-3">
+                                            <div className="p-2.5 bg-blue-50 rounded-2xl text-blue-600"><BookOpen size={24} /></div>
+                                            성경공부 관리 (Bible Study Management)
+                                        </h3>
+                                        <p className="text-sm text-gray-500 mt-1.5 ml-12 font-medium">
+                                            요한복음 성경공부 페이지의 커리큘럼 테마별 이미지와 스터디 안내(일시, 준비물, 학습방식)를 디테일하게 관리합니다.
+                                        </p>
+                                    </div>
 
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        {[1, 2, 3, 4].map((step) => (
-                                            <div key={step} className="p-6 bg-gray-50 rounded-2xl border border-gray-100">
-                                                <div className="mb-4">
-                                                    <span className="inline-block px-3 py-1 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-600 mb-2">
-                                                        THEME {step}
-                                                    </span>
-                                                    <p className="text-xs text-gray-400">
-                                                        * Theme {step} 커리큘럼 카드 우측에 표시될 이미지입니다.
-                                                    </p>
+                                    {/* 1. 커리큘럼 테마별 이미지 관리 섹션 */}
+                                    <div className="space-y-6">
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <div className="p-1.5 bg-blue-50 rounded-lg text-blue-600"><ImageIcon size={18} /></div>
+                                                <h4 className="text-lg font-bold text-gray-800">커리큘럼 테마별 이미지 관리 (Curriculum Themes)</h4>
+                                            </div>
+                                            <span className="text-xs text-gray-400 font-medium">* 각 Theme 카드의 우측에 표시될 이미지/영상</span>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            {[1, 2, 3, 4].map((step) => (
+                                                <div key={step} className="p-6 bg-gray-50 rounded-2xl border border-gray-100">
+                                                    <div className="mb-4">
+                                                        <span className="inline-block px-3 py-1 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-600 mb-2">
+                                                            THEME {step}
+                                                        </span>
+                                                        <p className="text-xs text-gray-400">
+                                                            * Theme {step} 커리큘럼 카드 우측에 표시될 이미지입니다.
+                                                        </p>
+                                                    </div>
+                                                    <BannerManager
+                                                        label={`Theme ${step} 이미지`}
+                                                        value={formData[`bibleStep${step}Image`]}
+                                                        fieldName={`bibleStep${step}Image`}
+                                                        bannerFiles={bannerFiles}
+                                                        setBannerFiles={setBannerFiles}
+                                                        onChange={(val) => setFormData(prev => ({ ...prev, [`bibleStep${step}Image`]: val }))}
+                                                        aspectRatio="aspect-square"
+                                                    />
                                                 </div>
-                                                <BannerManager
-                                                    label={`Theme ${step} 이미지`}
-                                                    value={formData[`bibleStep${step}Image`]}
-                                                    fieldName={`bibleStep${step}Image`}
-                                                    bannerFiles={bannerFiles}
-                                                    setBannerFiles={setBannerFiles}
-                                                    onChange={(val) => setFormData(prev => ({ ...prev, [`bibleStep${step}Image`]: val }))}
-                                                    aspectRatio="aspect-square"
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Divider */}
+                                    <div className="relative">
+                                        <div className="absolute inset-0 flex items-center">
+                                            <div className="w-full border-t border-gray-100"></div>
+                                        </div>
+                                        <div className="relative flex justify-center">
+                                            <span className="bg-white px-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Study Guide Settings</span>
+                                        </div>
+                                    </div>
+
+                                    {/* 2. 스터디 안내 섹션 */}
+                                    <div className="space-y-6">
+                                        <div>
+                                            <div className="flex items-center gap-2">
+                                                <div className="p-1.5 bg-blue-50 rounded-lg text-blue-600"><Calendar size={18} /></div>
+                                                <h4 className="text-lg font-bold text-gray-800">스터디 안내 관리 (Study Guide Details)</h4>
+                                            </div>
+                                            <p className="text-xs text-gray-400 mt-1 ml-8">
+                                                성경공부 페이지 하단의 스터디 안내 카드(일시, 준비물, 학습방식) 내용을 수정할 수 있습니다. (미입력 시 기본 문구가 적용됩니다)
+                                            </p>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-blue-50/20 rounded-2xl border border-blue-100/50">
+                                            {/* 안내 제목 */}
+                                            <div className="space-y-2">
+                                                <label className="text-sm font-bold text-gray-700 flex items-center gap-1.5">
+                                                    안내 박스 제목 (Korean)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="w-full p-4 bg-white border border-gray-200 rounded-2xl focus:ring-2 focus:ring-primary/20 outline-none font-medium text-gray-800"
+                                                    placeholder="스터디 안내"
+                                                    value={formData.bibleGuideTitle || ''}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        setFormData(prev => ({ ...prev, bibleGuideTitle: val }));
+                                                        setSiteConfig(prev => ({ ...prev, bibleGuideTitle: val }));
+                                                    }}
                                                 />
                                             </div>
-                                        ))}
+                                            <div className="space-y-2">
+                                                <label className="text-sm font-bold text-blue-600 flex items-center gap-1.5">
+                                                    Guide Box Title (English)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="w-full p-4 bg-white border border-blue-200 rounded-2xl focus:ring-2 focus:ring-primary/20 outline-none font-medium text-blue-700"
+                                                    placeholder="Study Details"
+                                                    value={formData.bibleGuideTitleEn || ''}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        setFormData(prev => ({ ...prev, bibleGuideTitleEn: val }));
+                                                        setSiteConfig(prev => ({ ...prev, bibleGuideTitleEn: val }));
+                                                    }}
+                                                />
+                                            </div>
+
+                                            {/* 일시 */}
+                                            <div className="space-y-2">
+                                                <label className="text-sm font-bold text-gray-700 flex items-center gap-1.5">
+                                                    <Calendar size={15} className="text-blue-600" /> 일시 (Korean)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="w-full p-4 bg-white border border-gray-200 rounded-2xl focus:ring-2 focus:ring-primary/20 outline-none font-medium text-gray-800"
+                                                    placeholder="일시: 매주 수요일 오전 9:30 (Online Zoom)"
+                                                    value={formData.bibleGuideTime || ''}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        setFormData(prev => ({ ...prev, bibleGuideTime: val }));
+                                                        setSiteConfig(prev => ({ ...prev, bibleGuideTime: val }));
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <label className="text-sm font-bold text-blue-600 flex items-center gap-1.5">
+                                                    <Calendar size={15} className="text-blue-600" /> Time (English)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="w-full p-4 bg-white border border-blue-200 rounded-2xl focus:ring-2 focus:ring-primary/20 outline-none font-medium text-blue-700"
+                                                    placeholder="Time: Wednesdays at 9:30 AM (Online via Zoom)"
+                                                    value={formData.bibleGuideTimeEn || ''}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        setFormData(prev => ({ ...prev, bibleGuideTimeEn: val }));
+                                                        setSiteConfig(prev => ({ ...prev, bibleGuideTimeEn: val }));
+                                                    }}
+                                                />
+                                            </div>
+
+                                            {/* 준비물 */}
+                                            <div className="space-y-2">
+                                                <label className="text-sm font-bold text-gray-700 flex items-center gap-1.5">
+                                                    <Pencil size={15} className="text-blue-600" /> 준비물 (Korean)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="w-full p-4 bg-white border border-gray-200 rounded-2xl focus:ring-2 focus:ring-primary/20 outline-none font-medium text-gray-800"
+                                                    placeholder="준비물: 성경책 (개역개정 또는 새번역)"
+                                                    value={formData.bibleGuideMaterial || ''}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        setFormData(prev => ({ ...prev, bibleGuideMaterial: val }));
+                                                        setSiteConfig(prev => ({ ...prev, bibleGuideMaterial: val }));
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <label className="text-sm font-bold text-blue-600 flex items-center gap-1.5">
+                                                    <Pencil size={15} className="text-blue-600" /> Material (English)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="w-full p-4 bg-white border border-blue-200 rounded-2xl focus:ring-2 focus:ring-primary/20 outline-none font-medium text-blue-700"
+                                                    placeholder="Text: The Bible (NIV, ESV, or other translations)"
+                                                    value={formData.bibleGuideMaterialEn || ''}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        setFormData(prev => ({ ...prev, bibleGuideMaterialEn: val }));
+                                                        setSiteConfig(prev => ({ ...prev, bibleGuideMaterialEn: val }));
+                                                    }}
+                                                />
+                                            </div>
+
+                                            {/* 학습방식 */}
+                                            <div className="space-y-2">
+                                                <label className="text-sm font-bold text-gray-700 flex items-center gap-1.5">
+                                                    <BookOpen size={15} className="text-blue-600" /> 학습방식 (Korean)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="w-full p-4 bg-white border border-gray-200 rounded-2xl focus:ring-2 focus:ring-primary/20 outline-none font-medium text-gray-800"
+                                                    placeholder="학습방식: 본문 읽기 → 흐름 파악 → 핵심 강해 → 삶의 나눔"
+                                                    value={formData.bibleGuideMethod || ''}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        setFormData(prev => ({ ...prev, bibleGuideMethod: val }));
+                                                        setSiteConfig(prev => ({ ...prev, bibleGuideMethod: val }));
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <label className="text-sm font-bold text-blue-600 flex items-center gap-1.5">
+                                                    <BookOpen size={15} className="text-blue-600" /> Method / Format (English)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="w-full p-4 bg-white border border-blue-200 rounded-2xl focus:ring-2 focus:ring-primary/20 outline-none font-medium text-blue-700"
+                                                    placeholder="Format: Scripture Reading → Understanding the Flow → Teaching → Life Application & Sharing"
+                                                    value={formData.bibleGuideMethodEn || ''}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        setFormData(prev => ({ ...prev, bibleGuideMethodEn: val }));
+                                                        setSiteConfig(prev => ({ ...prev, bibleGuideMethodEn: val }));
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 
