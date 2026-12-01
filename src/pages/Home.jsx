@@ -16,13 +16,230 @@ import clsx from 'clsx';
 // Lazy load the popup to reduce initial bundle size
 const NoticePopup = lazy(() => import('../components/NoticePopup'));
 
+const MotionDiv = motion.div;
+
 const DEFAULT_HERO_IMAGE = ""; // Set to empty to avoid accidental flashes
+
+const heroSlideVariants = {
+    enter: { x: '100%' },
+    center: { x: '0%' },
+    exit: { x: '-100%' }
+};
+
+const HERO_SLIDE_TRANSITION = {
+    duration: 0.8,
+    ease: [0.4, 0, 0.2, 1]
+};
+
+const getHeroPosterUrl = (heroImage) => {
+    if (!heroImage || typeof heroImage !== 'string') return "";
+
+    try {
+        const ytId = getYoutubeId(heroImage);
+        if (ytId) return `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+
+        // Google Drive handling
+        const imageStr = String(heroImage);
+        if (imageStr.includes('drive.google.com')) {
+            // If it's strictly an image (thumbnail), just return it
+            if (imageStr.includes('thumbnail')) return imageStr;
+
+            // If it's a video (or generic drive link), try to get the thumbnail as poster
+            const driveId = getDriveId(heroImage);
+            if (driveId) {
+                // Return high-res thumbnail for poster (w1280 is sufficient and faster)
+                return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1280`;
+            }
+            return "";
+        }
+
+        if (isVideo(heroImage)) return "";
+        return heroImage;
+    } catch (e) {
+        console.error("Error calculating poster URL:", e);
+        return "";
+    }
+};
+
+const HeroSlide = ({
+    slide,
+    language,
+    configLoading,
+    heroTitleSize,
+    heroSubtitleSize,
+    heroTitleColor,
+    heroSubtitleColor,
+    heroTitleItalic,
+    heroSubtitleItalic,
+    heroTitleWeight,
+    heroSubtitleWeight,
+    heroTitleFont,
+    heroSubtitleFont,
+    heroOverlayOpacity,
+    defaultBannerFit
+}) => {
+    const [loadedVideoUrl, setLoadedVideoUrl] = useState(null);
+    const heroImage = slide.image;
+    const heroImageMobile = slide.imageMobile || '';
+    const heroBannerFit = slide.bannerFit || defaultBannerFit || "cover";
+    const heroTitle = language === 'en' && slide.titleEn ? slide.titleEn : (slide.title || "");
+    const heroSubtitle = language === 'en' && slide.subtitleEn ? slide.subtitleEn : (slide.subtitle || "");
+    const isVideoLoaded = Boolean(heroImage) && loadedVideoUrl === heroImage;
+
+    const posterUrl = useMemo(() => getHeroPosterUrl(heroImage), [heroImage]);
+
+    return (
+        <MotionDiv
+            variants={heroSlideVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={HERO_SLIDE_TRANSITION}
+            className="absolute inset-0 z-0 flex items-center justify-center overflow-hidden"
+        >
+            {/* 1. Poster Layer (Visible until video loads) */}
+            {posterUrl && (
+                <picture className="absolute inset-0 w-full h-full z-0">
+                    {/* Mobile image: show on screens up to 767px wide */}
+                    {heroImageMobile && (
+                        <source
+                            media="(max-width: 767px)"
+                            srcSet={heroImageMobile}
+                        />
+                    )}
+                    <img
+                        src={posterUrl}
+                        alt="Background"
+                        className={clsx(
+                            "absolute inset-0 w-full h-full z-0 transition-opacity duration-1000",
+                            heroBannerFit === 'contain' ? "object-contain" : "object-cover",
+                            isVideoLoaded ? "opacity-0" : "opacity-100"
+                        )}
+                        referrerPolicy="no-referrer"
+                        loading="eager"
+                        fetchpriority="high"
+                        decoding="async"
+                    />
+                </picture>
+            )}
+            {/* Mobile fallback: if no posterUrl but heroImageMobile exists, show it directly */}
+            {!posterUrl && heroImageMobile && (
+                <img
+                    src={heroImageMobile}
+                    alt="Background"
+                    className={clsx(
+                        "absolute inset-0 w-full h-full z-0 md:hidden",
+                        heroBannerFit === 'contain' ? "object-contain" : "object-cover"
+                    )}
+                    referrerPolicy="no-referrer"
+                    loading="eager"
+                    fetchpriority="high"
+                    decoding="async"
+                />
+            )}
+
+            {/* 2. Video Layer (Force Visible) */}
+            <div className={clsx(
+                "absolute inset-0 z-10 transition-opacity duration-1000 pointer-events-none opacity-100",
+                heroImage?.includes('drive.google.com') && "hero-video-mask"
+            )}>
+                {heroImage && (isVideo(heroImage) || (typeof heroImage === 'string' && heroImage.includes('drive.google.com') && !heroImage.includes('thumbnail'))) ? (
+                    (getYoutubeId(heroImage) || (typeof heroImage === 'string' && heroImage.includes('drive.google.com'))) ? (
+                        <div className="absolute inset-0 w-full h-full">
+                            <iframe
+                                className={clsx(
+                                    "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-sans pointer-events-none transition-all",
+                                    heroBannerFit === 'contain' ? "w-full h-full object-contain" : "w-[115%] h-[115%] min-w-full min-h-full object-cover"
+                                )}
+                                src={(() => {
+                                    const ytId = getYoutubeId(heroImage);
+                                    if (ytId) return `https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&showinfo=0&rel=0&iv_load_policy=3&modestbranding=1&enablejsapi=1&origin=${window.location.origin}`;
+
+                                    if (typeof heroImage === 'string' && heroImage.includes('drive.google.com')) {
+                                        return dbService.formatDriveLink(heroImage);
+                                    }
+                                    return "";
+                                })()}
+                                frameBorder="0"
+                                allow="autoplay; encrypted-media"
+                                title="Background Video"
+                                onLoad={() => setLoadedVideoUrl(heroImage)}
+                            ></iframe>
+                        </div>
+                    ) : (
+                        <video
+                            key={heroImage}
+                            src={heroImage}
+                            className={clsx(
+                                "w-full h-full transition-all",
+                                heroBannerFit === 'contain' ? "object-contain" : "object-cover"
+                            )}
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
+                            preload="auto"
+                            onLoadedData={() => setLoadedVideoUrl(heroImage)}
+                            onCanPlay={() => setLoadedVideoUrl(heroImage)}
+                            onPlay={() => setLoadedVideoUrl(heroImage)}
+                            onError={(e) => {
+                                console.warn("Hero video load error", e);
+                                setLoadedVideoUrl(null);
+                            }}
+                        />
+                    )
+                ) : null}
+            </div>
+
+            <div className="absolute inset-0 bg-primary/30 mix-blend-multiply z-20 pointer-events-none" />
+            <div
+                className="absolute inset-0 bg-black/40 z-20 pointer-events-none"
+                style={{ backgroundColor: `rgba(0,0,0, ${heroOverlayOpacity / 100})` }}
+            />
+
+            {/* Hero Content */}
+            <div className="relative z-30 container mx-auto px-4 text-center">
+                {!configLoading && (
+                    <div>
+                        <h2
+                            className={clsx(
+                                "hero-subtitle mb-12 tracking-wide opacity-90",
+                                heroSubtitleItalic && "italic",
+                                heroSubtitleWeight || "font-medium",
+                                heroSubtitleFont || "font-sans"
+                            )}
+                            style={{
+                                color: heroSubtitleColor || '#FFFFFF',
+                                fontSize: heroSubtitleSize ? `${heroSubtitleSize}px` : undefined
+                            }}
+                        >
+                            {heroSubtitle}
+                        </h2>
+                        <h1
+                            className={clsx(
+                                "hero-title mb-8 leading-tight",
+                                heroTitleItalic && "italic",
+                                heroTitleWeight || "font-bold",
+                                heroTitleFont || "font-sans"
+                            )}
+                            style={{
+                                color: heroTitleColor || '#FFFFFF',
+                                fontSize: heroTitleSize ? `${heroTitleSize}px` : undefined
+                            }}
+                        >
+                            {heroTitle}
+                        </h1>
+                    </div>
+                )}
+            </div>
+        </MotionDiv>
+    );
+};
 
 const Home = () => {
     const [latestSermon, setLatestSermon] = useState(sermonsInitialData[0] || {});
     const [recentUpdates, setRecentUpdates] = useState([]);
     const [homeNotices, setHomeNotices] = useState([]);
-    const [isVideoLoaded, setIsVideoLoaded] = useState(false);
     const [currentSlide, setCurrentSlide] = useState(0);
     const { config, loading: configLoading } = useSiteConfig();
     const { t, i18n } = useTranslation();
@@ -81,16 +298,13 @@ const Home = () => {
         }
     }, [heroSlides]);
 
-    const currentSlideData = heroSlides[currentSlide] || heroSlides[0];
-    const heroImage = currentSlideData.image;
-    const heroImageMobile = currentSlideData.imageMobile || '';
+    const activeSlideIndex = currentSlide % heroSlides.length;
+    const currentSlideData = heroSlides[activeSlideIndex] || heroSlides[0];
     const youtubeUrl = (() => {
         if (!config.youtubeUrl || typeof config.youtubeUrl !== 'string') return "https://www.youtube.com/@churchofthesent7763";
         if (config.youtubeUrl.startsWith('http')) return config.youtubeUrl;
         return `https://${config.youtubeUrl}`;
     })();
-    const heroTitle = i18n.language === 'en' && currentSlideData.titleEn ? currentSlideData.titleEn : (currentSlideData.title || "");
-    const heroSubtitle = i18n.language === 'en' && currentSlideData.subtitleEn ? currentSlideData.subtitleEn : (currentSlideData.subtitle || "");
     const heroTitleSize = config.heroTitleSize || 64;
     const heroSubtitleSize = config.heroSubtitleSize || 24;
     const heroTitleColor = config.heroTitleColor || "#FFFFFF";
@@ -103,7 +317,7 @@ const Home = () => {
     const heroSubtitleFont = config.heroSubtitleFont || config.subtitleFont || "font-sans";
     const heroOverlayOpacity = config.heroOverlayOpacity !== undefined ? config.heroOverlayOpacity : (config.overlayOpacity !== undefined ? config.overlayOpacity : 50);
     const heroHeight = config.heroHeight || "full";
-    const heroBannerFit = currentSlideData.bannerFit || config.heroBannerFit || "cover";
+    const defaultBannerFit = config.heroBannerFit || "cover";
 
     useEffect(() => {
         let isMounted = true;
@@ -177,43 +391,6 @@ const Home = () => {
         return () => { isMounted = false; };
     }, [config, i18n.language]);
 
-    useEffect(() => {
-        // Immediately reset video loaded state when image/video source changes
-        // to prevent "flicker" of the previous video
-        setIsVideoLoaded(false);
-    }, [heroImage]);
-
-    const posterUrl = useMemo(() => {
-        if (!heroImage || typeof heroImage !== 'string') return "";
-
-        try {
-            const ytId = getYoutubeId(heroImage);
-            if (ytId) return `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
-
-            // Google Drive handling
-            const imageStr = String(heroImage);
-            if (imageStr.includes('drive.google.com')) {
-                // If it's strictly an image (thumbnail), just return it
-                if (imageStr.includes('thumbnail')) return imageStr;
-
-                // If it's a video (or generic drive link), try to get the thumbnail as poster
-                const driveId = getDriveId(heroImage);
-                if (driveId) {
-                    // Return high-res thumbnail for poster (w1280 is sufficient and faster)
-                    return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1280`;
-                }
-                return "";
-            }
-
-            if (isVideo(heroImage)) return "";
-            return heroImage;
-        } catch (e) {
-            console.error("Error calculating poster URL:", e);
-            return "";
-        }
-    }, [heroImage]);
-
-
     return (
         <div className="min-h-screen">
             <SEO
@@ -234,121 +411,6 @@ const Home = () => {
                         heroHeight === 'medium' ? "h-[50vh] md:h-[75vh]" :
                             "h-[40vh] md:h-[50vh]"
             )}>
-                <AnimatePresence mode="sync">
-                    <motion.div
-                        key={currentSlide}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 1.5 }}
-                        className={clsx(
-                            "absolute inset-0 z-0",
-                            (typeof heroImage === 'string' && heroImage.includes('drive.google.com')) && "hero-video-mask"
-                        )}
-                    >
-                    {/* 1. Poster Layer (Visible until video loads) */}
-                    {posterUrl && (
-                        <picture className="absolute inset-0 w-full h-full z-0">
-                            {/* Mobile image: show on screens up to 767px wide */}
-                            {heroImageMobile && (
-                                <source
-                                    media="(max-width: 767px)"
-                                    srcSet={heroImageMobile}
-                                />
-                            )}
-                            <img
-                                src={posterUrl}
-                                alt="Background"
-                                className={clsx(
-                                    "absolute inset-0 w-full h-full z-0 transition-opacity duration-1000",
-                                    heroBannerFit === 'contain' ? "object-contain" : "object-cover",
-                                    isVideoLoaded ? "opacity-0" : "opacity-100"
-                                )}
-                                referrerPolicy="no-referrer"
-                                loading="eager"
-                                fetchpriority="high"
-                                decoding="async"
-                            />
-                        </picture>
-                    )}
-                    {/* Mobile fallback: if no posterUrl but heroImageMobile exists, show it directly */}
-                    {!posterUrl && heroImageMobile && (
-                        <img
-                            src={heroImageMobile}
-                            alt="Background"
-                            className={clsx(
-                                "absolute inset-0 w-full h-full z-0 md:hidden",
-                                heroBannerFit === 'contain' ? "object-contain" : "object-cover"
-                            )}
-                            referrerPolicy="no-referrer"
-                            loading="eager"
-                            fetchpriority="high"
-                            decoding="async"
-                        />
-                    )}
-
-                    {/* 2. Video Layer (Force Visible) */}
-                    <div className={clsx(
-                        "absolute inset-0 z-10 transition-opacity duration-1000 pointer-events-none opacity-100", // Forced opacity-100
-                        heroImage?.includes('drive.google.com') && "hero-video-mask"
-                    )}>
-                        {heroImage && (isVideo(heroImage) || (typeof heroImage === 'string' && heroImage.includes('drive.google.com') && !heroImage.includes('thumbnail'))) ? (
-                            (getYoutubeId(heroImage) || (typeof heroImage === 'string' && heroImage.includes('drive.google.com'))) ? (
-                                <div className="absolute inset-0 w-full h-full">
-                                    <iframe
-                                        className={clsx(
-                                            "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-sans pointer-events-none transition-all",
-                                            heroBannerFit === 'contain' ? "w-full h-full object-contain" : "w-[115%] h-[115%] min-w-full min-h-full object-cover"
-                                        )}
-                                        src={(() => {
-                                            const ytId = getYoutubeId(heroImage);
-                                            if (ytId) return `https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&showinfo=0&rel=0&iv_load_policy=3&modestbranding=1&enablejsapi=1&origin=${window.location.origin}`;
-                                            
-                                            if (typeof heroImage === 'string' && heroImage.includes('drive.google.com')) {
-                                                return dbService.formatDriveLink(heroImage);
-                                            }
-                                            return "";
-                                        })()}
-                                        frameBorder="0"
-                                        allow="autoplay; encrypted-media"
-                                        title="Background Video"
-                                        onLoad={() => setIsVideoLoaded(true)}
-                                    ></iframe>
-                                </div>
-                            ) : (
-                                <video
-                                    key={heroImage}
-                                    src={heroImage}
-                                    className={clsx(
-                                        "w-full h-full transition-all",
-                                        heroBannerFit === 'contain' ? "object-contain" : "object-cover"
-                                    )}
-                                    autoPlay
-                                    muted
-                                    loop
-                                    playsInline
-                                    preload="auto"
-                                    onLoadedData={() => setIsVideoLoaded(true)}
-                                    onCanPlay={() => setIsVideoLoaded(true)}
-                                    onPlay={() => setIsVideoLoaded(true)}
-                                    onError={(e) => {
-                                        console.warn("Hero video load error", e);
-                                        setIsVideoLoaded(false);
-                                    }}
-                                />
-                            )
-                        ) : null}
-                    </div>
-
-                    <div className="absolute inset-0 bg-primary/30 mix-blend-multiply z-20 pointer-events-none" />
-                    <div
-                        className="absolute inset-0 bg-black/40 z-20 pointer-events-none"
-                        style={{ backgroundColor: `rgba(0,0,0, ${heroOverlayOpacity / 100})` }}
-                    />
-                    </motion.div>
-                </AnimatePresence>
-
-                {/* Hero Content */}
                 {/* Responsive font size override for mobile */}
                 <style>{`
                     @media (max-width: 767px) {
@@ -356,48 +418,26 @@ const Home = () => {
                         .hero-subtitle { font-size: ${Math.max(13, Math.round((heroSubtitleSize || 24) * 0.52))}px !important; }
                     }
                 `}</style>
-                <div className="relative z-30 container mx-auto px-4 text-center">
-                    {!configLoading && (
-                        <AnimatePresence mode="wait">
-                            <motion.div
-                                key={currentSlide}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -10 }}
-                                transition={{ duration: 0.5 }}
-                            >
-                            <h2
-                                className={clsx(
-                                    "hero-subtitle mb-12 tracking-wide opacity-90",
-                                    heroSubtitleItalic && "italic",
-                                    heroSubtitleWeight || "font-medium",
-                                    heroSubtitleFont || "font-sans"
-                                )}
-                                style={{
-                                    color: heroSubtitleColor || '#FFFFFF',
-                                    fontSize: heroSubtitleSize ? `${heroSubtitleSize}px` : undefined
-                                }}
-                            >
-                                {heroSubtitle}
-                            </h2>
-                            <h1
-                                className={clsx(
-                                    "hero-title mb-8 leading-tight",
-                                    heroTitleItalic && "italic",
-                                    heroTitleWeight || "font-bold",
-                                    heroTitleFont || "font-sans"
-                                )}
-                                style={{
-                                    color: heroTitleColor || '#FFFFFF',
-                                    fontSize: heroTitleSize ? `${heroTitleSize}px` : undefined
-                                }}
-                            >
-                                {heroTitle}
-                            </h1>
-                            </motion.div>
-                        </AnimatePresence>
-                    )}
-                </div>
+                <AnimatePresence initial={false} mode="sync">
+                    <HeroSlide
+                        key={activeSlideIndex}
+                        slide={currentSlideData}
+                        language={i18n.language}
+                        configLoading={configLoading}
+                        heroTitleSize={heroTitleSize}
+                        heroSubtitleSize={heroSubtitleSize}
+                        heroTitleColor={heroTitleColor}
+                        heroSubtitleColor={heroSubtitleColor}
+                        heroTitleItalic={heroTitleItalic}
+                        heroSubtitleItalic={heroSubtitleItalic}
+                        heroTitleWeight={heroTitleWeight}
+                        heroSubtitleWeight={heroSubtitleWeight}
+                        heroTitleFont={heroTitleFont}
+                        heroSubtitleFont={heroSubtitleFont}
+                        heroOverlayOpacity={heroOverlayOpacity}
+                        defaultBannerFit={defaultBannerFit}
+                    />
+                </AnimatePresence>
             </section>
 
 
