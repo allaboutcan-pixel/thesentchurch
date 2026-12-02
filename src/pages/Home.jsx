@@ -21,14 +21,13 @@ const MotionDiv = motion.div;
 const DEFAULT_HERO_IMAGE = ""; // Set to empty to avoid accidental flashes
 
 const heroSlideVariants = {
-    enter: { x: '100%' },
-    center: { x: '0%' },
-    exit: { x: '-100%' }
+    enter: { opacity: 0 },
+    center: { opacity: 1 },
+    exit: { opacity: 0 }
 };
 
 const HERO_SLIDE_TRANSITION = {
-    duration: 0.8,
-    ease: [0.4, 0, 0.2, 1]
+    duration: 1.5
 };
 
 const getHeroPosterUrl = (heroImage) => {
@@ -61,20 +60,8 @@ const getHeroPosterUrl = (heroImage) => {
     }
 };
 
-const HeroSlide = ({
+const HeroSlideBackground = ({
     slide,
-    language,
-    configLoading,
-    heroTitleSize,
-    heroSubtitleSize,
-    heroTitleColor,
-    heroSubtitleColor,
-    heroTitleItalic,
-    heroSubtitleItalic,
-    heroTitleWeight,
-    heroSubtitleWeight,
-    heroTitleFont,
-    heroSubtitleFont,
     heroOverlayOpacity,
     defaultBannerFit
 }) => {
@@ -82,8 +69,6 @@ const HeroSlide = ({
     const heroImage = slide.image;
     const heroImageMobile = slide.imageMobile || '';
     const heroBannerFit = slide.bannerFit || defaultBannerFit || "cover";
-    const heroTitle = language === 'en' && slide.titleEn ? slide.titleEn : (slide.title || "");
-    const heroSubtitle = language === 'en' && slide.subtitleEn ? slide.subtitleEn : (slide.subtitle || "");
     const isVideoLoaded = Boolean(heroImage) && loadedVideoUrl === heroImage;
 
     const posterUrl = useMemo(() => getHeroPosterUrl(heroImage), [heroImage]);
@@ -95,7 +80,10 @@ const HeroSlide = ({
             animate="center"
             exit="exit"
             transition={HERO_SLIDE_TRANSITION}
-            className="absolute inset-0 z-0 flex items-center justify-center overflow-hidden"
+            className={clsx(
+                "absolute inset-0 z-0",
+                (typeof heroImage === 'string' && heroImage.includes('drive.google.com')) && "hero-video-mask"
+            )}
         >
             {/* 1. Poster Layer (Visible until video loads) */}
             {posterUrl && (
@@ -196,42 +184,6 @@ const HeroSlide = ({
                 className="absolute inset-0 bg-black/40 z-20 pointer-events-none"
                 style={{ backgroundColor: `rgba(0,0,0, ${heroOverlayOpacity / 100})` }}
             />
-
-            {/* Hero Content */}
-            <div className="relative z-30 container mx-auto px-4 text-center">
-                {!configLoading && (
-                    <div>
-                        <h2
-                            className={clsx(
-                                "hero-subtitle mb-12 tracking-wide opacity-90",
-                                heroSubtitleItalic && "italic",
-                                heroSubtitleWeight || "font-medium",
-                                heroSubtitleFont || "font-sans"
-                            )}
-                            style={{
-                                color: heroSubtitleColor || '#FFFFFF',
-                                fontSize: heroSubtitleSize ? `${heroSubtitleSize}px` : undefined
-                            }}
-                        >
-                            {heroSubtitle}
-                        </h2>
-                        <h1
-                            className={clsx(
-                                "hero-title mb-8 leading-tight",
-                                heroTitleItalic && "italic",
-                                heroTitleWeight || "font-bold",
-                                heroTitleFont || "font-sans"
-                            )}
-                            style={{
-                                color: heroTitleColor || '#FFFFFF',
-                                fontSize: heroTitleSize ? `${heroTitleSize}px` : undefined
-                            }}
-                        >
-                            {heroTitle}
-                        </h1>
-                    </div>
-                )}
-            </div>
         </MotionDiv>
     );
 };
@@ -300,6 +252,8 @@ const Home = () => {
 
     const activeSlideIndex = currentSlide % heroSlides.length;
     const currentSlideData = heroSlides[activeSlideIndex] || heroSlides[0];
+    const heroTitle = i18n.language === 'en' && currentSlideData.titleEn ? currentSlideData.titleEn : (currentSlideData.title || "");
+    const heroSubtitle = i18n.language === 'en' && currentSlideData.subtitleEn ? currentSlideData.subtitleEn : (currentSlideData.subtitle || "");
     const youtubeUrl = (() => {
         if (!config.youtubeUrl || typeof config.youtubeUrl !== 'string') return "https://www.youtube.com/@churchofthesent7763";
         if (config.youtubeUrl.startsWith('http')) return config.youtubeUrl;
@@ -411,6 +365,16 @@ const Home = () => {
                         heroHeight === 'medium' ? "h-[50vh] md:h-[75vh]" :
                             "h-[40vh] md:h-[50vh]"
             )}>
+                <AnimatePresence mode="sync">
+                    <HeroSlideBackground
+                        key={activeSlideIndex}
+                        slide={currentSlideData}
+                        heroOverlayOpacity={heroOverlayOpacity}
+                        defaultBannerFit={defaultBannerFit}
+                    />
+                </AnimatePresence>
+
+                {/* Hero Content */}
                 {/* Responsive font size override for mobile */}
                 <style>{`
                     @media (max-width: 767px) {
@@ -418,26 +382,48 @@ const Home = () => {
                         .hero-subtitle { font-size: ${Math.max(13, Math.round((heroSubtitleSize || 24) * 0.52))}px !important; }
                     }
                 `}</style>
-                <AnimatePresence initial={false} mode="sync">
-                    <HeroSlide
-                        key={activeSlideIndex}
-                        slide={currentSlideData}
-                        language={i18n.language}
-                        configLoading={configLoading}
-                        heroTitleSize={heroTitleSize}
-                        heroSubtitleSize={heroSubtitleSize}
-                        heroTitleColor={heroTitleColor}
-                        heroSubtitleColor={heroSubtitleColor}
-                        heroTitleItalic={heroTitleItalic}
-                        heroSubtitleItalic={heroSubtitleItalic}
-                        heroTitleWeight={heroTitleWeight}
-                        heroSubtitleWeight={heroSubtitleWeight}
-                        heroTitleFont={heroTitleFont}
-                        heroSubtitleFont={heroSubtitleFont}
-                        heroOverlayOpacity={heroOverlayOpacity}
-                        defaultBannerFit={defaultBannerFit}
-                    />
-                </AnimatePresence>
+                <div className="relative z-30 container mx-auto px-4 text-center">
+                    {!configLoading && (
+                        <AnimatePresence mode="wait">
+                            <MotionDiv
+                                key={activeSlideIndex}
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -10 }}
+                                transition={{ duration: 0.5 }}
+                            >
+                                <h2
+                                    className={clsx(
+                                        "hero-subtitle mb-12 tracking-wide opacity-90",
+                                        heroSubtitleItalic && "italic",
+                                        heroSubtitleWeight || "font-medium",
+                                        heroSubtitleFont || "font-sans"
+                                    )}
+                                    style={{
+                                        color: heroSubtitleColor || '#FFFFFF',
+                                        fontSize: heroSubtitleSize ? `${heroSubtitleSize}px` : undefined
+                                    }}
+                                >
+                                    {heroSubtitle}
+                                </h2>
+                                <h1
+                                    className={clsx(
+                                        "hero-title mb-8 leading-tight",
+                                        heroTitleItalic && "italic",
+                                        heroTitleWeight || "font-bold",
+                                        heroTitleFont || "font-sans"
+                                    )}
+                                    style={{
+                                        color: heroTitleColor || '#FFFFFF',
+                                        fontSize: heroTitleSize ? `${heroTitleSize}px` : undefined
+                                    }}
+                                >
+                                    {heroTitle}
+                                </h1>
+                            </MotionDiv>
+                        </AnimatePresence>
+                    )}
+                </div>
             </section>
 
 
